@@ -5,7 +5,7 @@ import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, update
 import Logo from './components/Logo'
 import PlateVisual from './components/PlateVisual'
 import { formatPrice } from './data/plates'
-import { adminUid, auth, db } from './firebase'
+import { auth, db } from './firebase'
 
 function PlateSection({ title, plates, onStatus, onEdit, onDelete }) {
   const isSold = title === 'Sold'
@@ -32,12 +32,7 @@ export default function Admin() {
     return () => { document.body.style.overflow = previousOverflow }
   }, [formOpen])
 
-  useEffect(() => onAuthStateChanged(auth, currentUser => {
-    if (currentUser && currentUser.uid !== adminUid) {
-      signOut(auth); setError('This account is not authorized to manage HOURY plates.'); setUser(null); return
-    }
-    setUser(currentUser)
-  }), [])
+  useEffect(() => onAuthStateChanged(auth, setUser), [])
 
   useEffect(() => {
     if (!user) return
@@ -52,8 +47,7 @@ export default function Admin() {
     event.preventDefault(); setError(''); setSaving(true)
     const values = new FormData(event.currentTarget)
     try {
-      const credential = await signInWithEmailAndPassword(auth, values.get('email'), values.get('password'))
-      if (credential.user.uid !== adminUid) { await signOut(auth); throw new Error('This account is not authorized.') }
+      await signInWithEmailAndPassword(auth, values.get('email'), values.get('password'))
     } catch (err) { setError(err.code?.startsWith('auth/') ? 'Incorrect email or password.' : err.message) } finally { setSaving(false) }
   }
   const updateStatus = async plate => {

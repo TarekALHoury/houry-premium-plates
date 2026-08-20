@@ -35,7 +35,7 @@ The private admin area is available at:
 /admin
 ```
 
-It provides a focused inventory workflow for the authorized HOURY account:
+It provides a focused inventory workflow for authorized HOURY accounts:
 
 - Secure email and password login
 - Add new plates and prices
@@ -104,7 +104,7 @@ The project uses:
 - Firestore real-time listeners for automatic updates
 - Firestore Security Rules for public reads and admin-only writes
 
-The authorized admin UID must match the UID configured in `src/firebase.js` and the deployed Firestore rules.
+Every authorized admin UID must be included in the deployed Firestore Security Rules.
 
 ## Built with
 

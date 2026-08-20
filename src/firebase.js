@@ -15,4 +15,3 @@ const app = initializeApp(firebaseConfig)
 
 export const auth = getAuth(app)
 export const db = getFirestore(app)
-export const adminUid = 'r4PGVLrZVxRSrKnR8efDq3e49e03'
