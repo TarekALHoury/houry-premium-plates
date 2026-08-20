@@ -1,10 +1,64 @@
-function App() {
-  return (
-    <div>
-      <h1>HOURY | Premium Plates</h1>
-      <p>Premium license plates, available now.</p>
-    </div>
-  )
-}
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react'
+import Navbar from './components/Navbar'
+import Loader from './components/Loader'
+import Hero from './components/Hero'
+import Filters from './components/Filters'
+import PlateCard from './components/PlateCard'
+import Logo from './components/Logo'
+import { plates } from './data/plates'
 
-export default App
+export default function App() {
+  const [loading, setLoading] = useState(true), [leaving, setLeaving] = useState(false)
+  const [theme, setTheme] = useState(() => localStorage.getItem('houry-theme') || 'dark')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState('')
+  const [filter, setFilter] = useState('All'), [sort, setSort] = useState('featured')
+  const soldTrack = useRef(null)
+
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('houry-theme', theme) }, [theme])
+  useEffect(() => {
+    const closeMenu = event => event.key === 'Escape' && setMenuOpen(false)
+    window.addEventListener('keydown', closeMenu)
+    return () => window.removeEventListener('keydown', closeMenu)
+  }, [])
+  useEffect(() => { const a = setTimeout(() => setLeaving(true), 1100); const b = setTimeout(() => setLoading(false), 1550); return () => { clearTimeout(a); clearTimeout(b) } }, [])
+  useEffect(() => {
+    const sectionIds = ['top', 'collection', 'sold', 'about', 'contact']
+    const updateActiveSection = () => {
+      const marker = window.scrollY + 140
+      const current = sectionIds.reduce((active, id) => {
+        const section = document.getElementById(id)
+        return section && section.offsetTop <= marker ? id : active
+      }, 'top')
+      setActiveSection(current)
+    }
+    updateActiveSection()
+    window.addEventListener('scroll', updateActiveSection, { passive: true })
+    window.addEventListener('resize', updateActiveSection)
+    return () => { window.removeEventListener('scroll', updateActiveSection); window.removeEventListener('resize', updateActiveSection) }
+  }, [])
+
+  const available = useMemo(() => plates.filter(p => p.status === 'available').filter(p => filter === 'All' || p.digits === Number(filter[0])).sort((a,b) => sort === 'low' ? a.price-b.price : sort === 'high' ? b.price-a.price : Number(b.featured)-Number(a.featured)), [filter, sort])
+  const sold = plates.filter(p => p.status === 'sold')
+
+  return <>
+    {loading && <Loader leaving={leaving} />}
+    <Navbar theme={theme} toggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} menuOpen={menuOpen} setMenuOpen={setMenuOpen} activeSection={activeSection} />
+    <main>
+      <Hero />
+      <section className="collection section" id="collection">
+        <div className="section-heading"><div><span className="eyebrow">The collection</span><h2>Available plates</h2></div><p>Each number is individually sourced and authenticated, ready to become part of your story.</p></div>
+        <Filters filter={filter} setFilter={setFilter} sort={sort} setSort={setSort} />
+        {available.length ? <div className="plate-grid">{available.map((p,i) => <PlateCard key={p.id} plate={p} index={i} />)}</div> : <div className="empty-state"><h3>No plates found</h3><p>Try broadening your filters.</p><button onClick={() => setFilter('All')}>Reset filter</button></div>}
+      </section>
+      <section className="sold-section section" id="sold">
+        <div className="section-heading sold-heading"><div><span className="eyebrow">Recently acquired</span><h2>Sold out</h2></div><div className="sold-controls"><button onClick={() => soldTrack.current?.scrollBy({ left: -360, behavior: 'smooth' })} aria-label="Previous sold plates"><ArrowLeft /></button><button onClick={() => soldTrack.current?.scrollBy({ left: 360, behavior: 'smooth' })} aria-label="Next sold plates"><ArrowRight /></button></div></div>
+        <div className="sold-track" ref={soldTrack}>{sold.map((p,i) => <PlateCard key={p.id} plate={p} index={i} />)}</div>
+      </section>
+      <section className="manifesto section" id="about"><span className="eyebrow">The HOURY standard</span><blockquote>“We don't simply source plates.<br />We curate <em>identities.</em>”</blockquote><p>Discreet service, verified provenance, and a collection built one exceptional number at a time.</p></section>
+      <section className="contact section" id="contact"><div><span className="eyebrow">Private enquiries</span><h2>Looking for a<br />particular number?</h2></div><a className="whatsapp-button" href="https://wa.me/96170807973?text=Hello%20HOURY%2C%20I%27d%20like%20to%20enquire%20about%20a%20premium%20plate." target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" /> Enquire on WhatsApp</a></section>
+    </main>
+    <footer><a className="brand" href="#top"><Logo theme={theme} /></a><p>Premium Lebanese plates, curated with purpose.</p><div><a href="#collection">Collection</a><a href="#sold">Sold Out</a><a href="#about">About</a><a href="https://wa.me/96170807973" target="_blank" rel="noreferrer">Contact</a></div><small>© 2026 HOURY. All rights reserved.</small></footer>
+  </>
+}
