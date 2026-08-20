@@ -13,6 +13,7 @@ export default function Navbar({ theme, toggleTheme, menuOpen, setMenuOpen, acti
       <a className={activeSection === 'about' ? 'active' : ''} href="#about" onClick={() => navigateTo('about')}>About</a>
       <a className={activeSection === 'location' ? 'active' : ''} href="#location" onClick={() => navigateTo('location')}>Location</a>
       <a className={activeSection === 'contact' ? 'active' : ''} href="#contact" onClick={() => navigateTo('contact')}>Enquire</a>
+      <a href="/admin">Login</a>
     </nav>
     <div className="nav-actions">
       <button className="icon-button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>

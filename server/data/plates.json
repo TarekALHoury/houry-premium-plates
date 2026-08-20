@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1787245606108,
+    "number": "335",
+    "code": "A",
+    "category": "Custom",
+    "price": 50000,
+    "digits": 3,
+    "featured": false,
+    "status": "sold"
+  },
+  {
+    "id": 1787246180541,
+    "number": "2020",
+    "code": "Y",
+    "category": "Custom",
+    "price": 11000,
+    "digits": 4,
+    "featured": false,
+    "status": "available"
+  },
+  {
+    "id": 1787246357967,
+    "number": "777777",
+    "code": "A",
+    "category": "Custom",
+    "price": 100000,
+    "digits": 6,
+    "featured": false,
+    "status": "available"
+  },
+  {
+    "id": 1787246370161,
+    "number": "10007",
+    "code": "B",
+    "category": "Custom",
+    "price": 5000,
+    "digits": 5,
+    "featured": false,
+    "status": "available"
+  }
+]

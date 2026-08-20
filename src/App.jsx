@@ -6,7 +6,7 @@ import Hero from './components/Hero'
 import Filters from './components/Filters'
 import PlateCard from './components/PlateCard'
 import Logo from './components/Logo'
-import { plates } from './data/plates'
+import { plates as fallbackPlates } from './data/plates'
 
 export default function App() {
   const [loading, setLoading] = useState(true), [leaving, setLeaving] = useState(false)
@@ -14,6 +14,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('')
   const [filter, setFilter] = useState('All'), [sort, setSort] = useState('featured')
+  const [plates, setPlates] = useState(fallbackPlates)
   const soldTrack = useRef(null)
   const navigationTarget = useRef(null)
 
@@ -24,6 +25,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', closeMenu)
   }, [])
   useEffect(() => { const a = setTimeout(() => setLeaving(true), 1100); const b = setTimeout(() => setLoading(false), 1550); return () => { clearTimeout(a); clearTimeout(b) } }, [])
+  useEffect(() => {
+    const loadPlates = () => fetch('/api/plates').then(response => response.ok ? response.json() : Promise.reject()).then(setPlates).catch(() => {})
+    loadPlates(); const events = new EventSource('/api/events'); events.addEventListener('plates', loadPlates)
+    return () => events.close()
+  }, [])
   useEffect(() => {
     const sectionIds = ['top', 'collection', 'sold', 'about', 'location', 'contact']
     const updateActiveSection = () => {
@@ -45,7 +51,7 @@ export default function App() {
     return () => { window.removeEventListener('scroll', updateActiveSection); window.removeEventListener('resize', updateActiveSection) }
   }, [])
 
-  const available = useMemo(() => plates.filter(p => p.status === 'available').filter(p => filter === 'All' || p.digits === Number(filter[0])).sort((a,b) => sort === 'low' ? a.price-b.price : sort === 'high' ? b.price-a.price : Number(b.featured)-Number(a.featured)), [filter, sort])
+  const available = useMemo(() => plates.filter(p => p.status === 'available').filter(p => filter === 'All' || p.digits === Number(filter[0])).sort((a,b) => sort === 'low' ? a.price-b.price : sort === 'high' ? b.price-a.price : Number(b.featured)-Number(a.featured)), [filter, sort, plates])
   const sold = plates.filter(p => p.status === 'sold')
   const activateNavigation = section => { navigationTarget.current = section; setActiveSection(section) }
 
