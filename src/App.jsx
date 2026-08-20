@@ -6,7 +6,6 @@ import Hero from './components/Hero'
 import Filters from './components/Filters'
 import PlateCard from './components/PlateCard'
 import Logo from './components/Logo'
-import { plates as fallbackPlates } from './data/plates'
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore'
 import { db } from './firebase'
 
@@ -16,7 +15,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('')
   const [filter, setFilter] = useState('All'), [sort, setSort] = useState('featured')
-  const [plates, setPlates] = useState(fallbackPlates)
+  const [plates, setPlates] = useState([])
   const soldTrack = useRef(null)
   const navigationTarget = useRef(null)
 
@@ -30,8 +29,8 @@ export default function App() {
   useEffect(() => {
     const platesQuery = query(collection(db, 'plates'), orderBy('createdAt', 'asc'))
     return onSnapshot(platesQuery, snapshot => {
-      if (!snapshot.empty) setPlates(snapshot.docs.map(item => ({ id:item.id, ...item.data() })))
-    }, () => setPlates(fallbackPlates))
+      setPlates(snapshot.docs.map(item => ({ id:item.id, ...item.data() })))
+    }, error => console.error('Unable to load plates from Firestore:', error))
   }, [])
   useEffect(() => {
     const sectionIds = ['top', 'collection', 'sold', 'about', 'location', 'contact']

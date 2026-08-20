@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, LogOut, Pencil, Plus, Trash2 } from 'lucide-react'
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore'
 import Logo from './components/Logo'
 import PlateVisual from './components/PlateVisual'
-import { formatPrice, plates as starterPlates } from './data/plates'
+import { formatPrice } from './data/plates'
 import { adminUid, auth, db } from './firebase'
 
 function PlateSection({ title, plates, onStatus, onEdit, onDelete }) {
@@ -25,6 +25,13 @@ export default function Admin() {
   const [form, setForm] = useState({ number:'', code:'', price:'' })
   const formOpen = editingId !== null
 
+  useEffect(() => {
+    if (!formOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [formOpen])
+
   useEffect(() => onAuthStateChanged(auth, currentUser => {
     if (currentUser && currentUser.uid !== adminUid) {
       signOut(auth); setError('This account is not authorized to manage HOURY plates.'); setUser(null); return
@@ -34,21 +41,6 @@ export default function Admin() {
 
   useEffect(() => {
     if (!user) return
-    let seeded = false
-    const seedStarterPlates = async () => {
-      const snapshot = await getDocs(collection(db, 'plates'))
-      if (!snapshot.empty || seeded) return
-      seeded = true
-      const batch = writeBatch(db)
-      starterPlates.forEach((plate, index) => {
-        const plateRef = doc(collection(db, 'plates'))
-        const { id, ...data } = plate
-        void id
-        batch.set(plateRef, { ...data, createdAt:new Date(Date.now() + index) })
-      })
-      await batch.commit()
-    }
-    seedStarterPlates().catch(err => setError(err.message))
     return onSnapshot(collection(db, 'plates'), snapshot => {
       const next = snapshot.docs.map(item => ({ id:item.id, ...item.data() }))
       next.sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0))
@@ -69,6 +61,8 @@ export default function Admin() {
   }
   const openAdd = () => { setEditingId('new'); setForm({ number:'', code:'', price:'' }) }
   const openEdit = plate => { setEditingId(plate.id); setForm({ number:plate.number, code:plate.code, price:String(plate.price) }) }
+  const updateCode = event => setForm({ ...form, code:event.target.value.replace(/[^a-z]/gi, '').slice(0, 1).toUpperCase() })
+  const updateDigits = field => event => setForm({ ...form, [field]:event.target.value.replace(/\D/g, '') })
   const showNotice = message => { setNotice(message); window.setTimeout(() => setNotice(''), 2600) }
   const save = async event => {
     event.preventDefault(); setSaving(true); setError('')
@@ -89,5 +83,5 @@ export default function Admin() {
   if (!user) return <main className="admin-login"><form onSubmit={login}><Logo /><span className="eyebrow">Private administration</span><h1>Sign in</h1>{error && <p className="form-error">{error}</p>}<label>Email<input name="email" type="email" autoComplete="username" defaultValue="tarek.el.houry@gmail.com" required /></label><label>Password<input name="password" type="password" autoComplete="current-password" required /></label><button type="submit" disabled={saving}>{saving && <span className="save-spinner" aria-hidden="true" />}{saving ? 'Signing in…' : 'Login'}</button><a href="/"><ArrowLeft size={16} /> Return to website</a></form></main>
 
   const available = plates.filter(plate => plate.status === 'available'), sold = plates.filter(plate => plate.status === 'sold')
-  return <main className="admin-page"><header className="admin-header"><a href="/" aria-label="HOURY home"><Logo /></a><nav className="admin-nav" aria-label="Administration navigation"><a href="/"><ArrowLeft size={15} /> Back to website</a><a href="#admin-sold">Sold Out</a><button onClick={logout}><LogOut size={16} /> Logout</button></nav></header><section className="admin-content"><div className="admin-title"><div><span className="eyebrow">Plate management</span><h1>Inventory</h1><p>{plates.length} plates · {available.length} available · {sold.length} sold</p></div><button className="add-button" onClick={openAdd}><Plus /> Add plate</button></div>{error && <p className="form-error">{error}</p>}<PlateSection title="Available" plates={available} onStatus={updateStatus} onEdit={openEdit} onDelete={remove} /><PlateSection title="Sold" plates={sold} onStatus={updateStatus} onEdit={openEdit} onDelete={remove} /></section>{notice && <div className="save-toast" role="status"><span>✓</span>{notice}</div>}{formOpen && <div className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="plate-form-title"><form onSubmit={save}><div className="modal-heading"><div><span className="eyebrow">{editingId === 'new' ? 'New inventory' : 'Correct plate details'}</span><h2 id="plate-form-title">{editingId === 'new' ? 'Add plate' : 'Edit plate'}</h2></div><button type="button" onClick={() => setEditingId(null)}>Close</button></div><div className="form-row"><label>Plate code<input value={form.code} onChange={event => setForm({...form,code:event.target.value})} placeholder="B" maxLength="3" required /></label><label>Plate number<input value={form.number} onChange={event => setForm({...form,number:event.target.value})} placeholder="12 345" required /></label></div><label>Price (USD)<input value={form.price} onChange={event => setForm({...form,price:event.target.value})} type="number" min="0" step="1" required /></label><button className="save-button" disabled={saving}>{saving && <span className="save-spinner" aria-hidden="true" />}{saving ? 'Saving…' : editingId === 'new' ? 'Save plate' : 'Save changes'}</button></form></div>}</main>
+  return <main className="admin-page"><header className="admin-header"><a href="/" aria-label="HOURY home"><Logo /></a><nav className="admin-nav" aria-label="Administration navigation"><a href="/"><ArrowLeft size={15} /> Back to website</a><a href="#admin-sold">Sold Out</a><button onClick={logout}><LogOut size={16} /> Logout</button></nav></header><section className="admin-content"><div className="admin-title"><div><span className="eyebrow">Plate management</span><h1>Inventory</h1><p>{plates.length} plates · {available.length} available · {sold.length} sold</p></div><button className="add-button" onClick={openAdd}><Plus /> Add plate</button></div>{error && <p className="form-error">{error}</p>}<PlateSection title="Available" plates={available} onStatus={updateStatus} onEdit={openEdit} onDelete={remove} /><PlateSection title="Sold" plates={sold} onStatus={updateStatus} onEdit={openEdit} onDelete={remove} /></section>{notice && <div className="save-toast" role="status"><span>✓</span>{notice}</div>}{formOpen && <div className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="plate-form-title"><form onSubmit={save}><div className="modal-heading"><div><span className="eyebrow">{editingId === 'new' ? 'New inventory' : 'Correct plate details'}</span><h2 id="plate-form-title">{editingId === 'new' ? 'Add plate' : 'Edit plate'}</h2></div><button type="button" onClick={() => setEditingId(null)}>Close</button></div><div className="form-row"><label>Plate code<input value={form.code} onChange={updateCode} placeholder="B" maxLength="1" pattern="[A-Za-z]" autoCapitalize="characters" autoCorrect="off" spellCheck="false" required /></label><label>Plate number<input value={form.number} onChange={updateDigits('number')} placeholder="12345" type="text" inputMode="numeric" pattern="[0-9]*" maxLength="6" autoComplete="off" required /></label></div><label>Price (USD)<input value={form.price} onChange={updateDigits('price')} placeholder="10500" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" required /></label><button className="save-button" disabled={saving}>{saving && <span className="save-spinner" aria-hidden="true" />}{saving ? 'Saving…' : editingId === 'new' ? 'Save plate' : 'Save changes'}</button></form></div>}</main>
 }
