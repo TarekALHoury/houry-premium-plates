@@ -1,30 +1,20 @@
-# React + Vite
+# HOURY Premium Plates
 
-## HOURY administration
+React and Vite storefront with a Firebase-powered plate inventory.
 
-Run the API and frontend in two terminals:
+## Development
+
+Copy `.env.example` to `.env`, enter the Firebase web configuration, then run:
 
 ```bash
-npm run server
+npm install
 npm run dev
 ```
 
-Open `/admin` to manage plates. The development login defaults to `admin` / `houry2026`.
-For deployment, set `ADMIN_USERNAME` and `ADMIN_PASSWORD` environment variables (see `.env.example`).
+Open `/admin` and sign in using the authorized Firebase Authentication account. Plate records are stored in the Firestore `plates` collection and update in real time on both the storefront and admin page.
 
-The basic backend stores every plate record in `server/data/plates.json`. Admin sessions reset whenever the server restarts. The website and admin page receive live inventory update events, so changes appear without a manual refresh.
+## Firebase services
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- Firebase Authentication: email/password admin login
+- Cloud Firestore: public plate reads and admin-only writes
+- The authorized admin UID is enforced in both the application and Firestore Security Rules

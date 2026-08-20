@@ -7,6 +7,8 @@ import Filters from './components/Filters'
 import PlateCard from './components/PlateCard'
 import Logo from './components/Logo'
 import { plates as fallbackPlates } from './data/plates'
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore'
+import { db } from './firebase'
 
 export default function App() {
   const [loading, setLoading] = useState(true), [leaving, setLeaving] = useState(false)
@@ -26,9 +28,10 @@ export default function App() {
   }, [])
   useEffect(() => { const a = setTimeout(() => setLeaving(true), 1100); const b = setTimeout(() => setLoading(false), 1550); return () => { clearTimeout(a); clearTimeout(b) } }, [])
   useEffect(() => {
-    const loadPlates = () => fetch('/api/plates').then(response => response.ok ? response.json() : Promise.reject()).then(setPlates).catch(() => {})
-    loadPlates(); const events = new EventSource('/api/events'); events.addEventListener('plates', loadPlates)
-    return () => events.close()
+    const platesQuery = query(collection(db, 'plates'), orderBy('createdAt', 'asc'))
+    return onSnapshot(platesQuery, snapshot => {
+      if (!snapshot.empty) setPlates(snapshot.docs.map(item => ({ id:item.id, ...item.data() })))
+    }, () => setPlates(fallbackPlates))
   }, [])
   useEffect(() => {
     const sectionIds = ['top', 'collection', 'sold', 'about', 'location', 'contact']

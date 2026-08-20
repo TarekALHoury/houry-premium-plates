@@ -105,6 +105,7 @@ h1 em,blockquote em{color:var(--gold);background:linear-gradient(110deg,var(--go
 
 /* Admin navigation and compact sold inventory rail */
 .admin-nav{display:flex;align-items:center;gap:22px;font-size:12px}
+.admin-auth-loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase}.admin-auth-loading .save-spinner{border-color:var(--line);border-top-color:var(--gold)}
 .admin-nav a,.admin-nav button{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .admin-nav a{color:var(--muted);transition:color .2s}
 .admin-nav a:hover{color:var(--ink)}
